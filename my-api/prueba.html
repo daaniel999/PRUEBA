@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Predicciones del Modelo</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    h2 { color: #333; }
+    #chart { width: 600px; height: 400px; margin-top: 20px; }
+    button {
+      padding: 10px 20px;
+      background-color: #0078d4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #005ea3;
+    }
+  </style>
+</head>
+<body>
+  <h2>Predicciones del modelo Azure ML</h2>
+  <button id="load">Obtener Predicciones</button>
+
+  <div id="result"></div>
+  <div id="chart"></div>
+
+  <script>
+    const loadBtn = document.getElementById("load");
+    const resultDiv = document.getElementById("result");
+    const chartDiv = document.getElementById("chart");
+    const chart = echarts.init(chartDiv);
+
+    loadBtn.addEventListener("click", async () => {
+      resultDiv.innerHTML = "Cargando...";
+      try {
+        const response = await fetch("http://localhost:8080/modelo");
+        const data = await response.json();
+
+        resultDiv.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+
+        if (Array.isArray(data)) {
+          const option = {
+            title: { text: "Resultados del modelo", left: "center" },
+            xAxis: { type: "category", data: data.map((_, i) => `Pred ${i + 1}`) },
+            yAxis: { type: "value" },
+            series: [
+              {
+                data: data,
+                type: "bar",
+                smooth: true,
+              }
+            ]
+          };
+          chart.setOption(option);
+        } else {
+          chart.clear();
+        }
+
+      } catch (err) {
+        resultDiv.innerHTML = `<span style="color:red">Error: ${err.message}</span>`;
+        chart.clear();
+      }
+    });
+  </script>
+</body>
+</html>
